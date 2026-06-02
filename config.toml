@@ -1,0 +1,89 @@
+# PCPaws — cat-typing detection config
+# Edit, save, then choose "Reload config" from the tray menu.
+#
+# The detection model is a weighted sum of features computed over a sliding
+# window of keystrokes. If the total score crosses [detection].score_threshold,
+# the challenge dialog fires.
+
+[detection]
+# Lower = more sensitive, higher = less sensitive. 1.0 is the default.
+score_threshold = 1.0
+
+# Sliding window (ms) over which features are evaluated.
+window_ms = 1000
+
+# Keys arriving within this many ms are grouped as a "burst" — the unit
+# of analysis for paw-landing detection.
+burst_window_ms = 80
+
+# Physical keyboard layout used for the locality feature. Letters and
+# numbers share scan codes across these layouts; what differs is the
+# placement of #~ / \| and the extra keys on a 122-key board.
+#
+#   iso_uk      — 104-key ISO UK (default; small Enter, extra \| key
+#                 between LShift and Z, #~ next to Enter on home row)
+#   ansi_us     — 104-key US ANSI (wide Enter, \| above Enter)
+#   iso_uk_122  — 122-key ISO UK terminal board (adds F13-F24; the
+#                 left-side PF cluster is left unmapped since its scan
+#                 codes vary by firmware)
+layout = "iso_uk"
+
+
+[features]
+# --- Burst size ---
+# Cats land with broad paws and almost always hit 4+ keys at once.
+burst_size_min = 4
+burst_size_weight = 0.5
+
+# --- Locality ---
+# Max pairwise distance (in key widths) within a burst. A single paw cannot
+# span more than ~2.5 key widths.
+locality_max_distance = 2.5
+locality_weight = 0.5
+
+# --- Fast burst ---
+# Humans rarely press 4+ non-shortcut keys < 30 ms apart.
+fast_burst_max_interval_ms = 30
+fast_burst_weight = 0.3
+
+# --- Long dwell ---
+# Paw pads sit on keys for hundreds of ms; humans rarely hold a single
+# non-modifier key above ~450 ms outside of gaming. Shift/Ctrl/Alt/Win
+# are excluded — holding them through a sentence or a navigation gesture
+# is normal human behaviour.
+long_dwell_ms = 450
+long_dwell_weight = 0.4
+
+# --- Auto-repeat run ---
+# A held key produces unbroken character runs via OS auto-repeat.
+autorepeat_run_min = 6
+autorepeat_weight = 0.4
+
+# --- Modifier noise ---
+# Shift/Ctrl/Alt/Win pressed as side effects of paw placement, not as part
+# of a known shortcut. Only counts when combined with a burst.
+modifier_noise_weight = 0.2
+
+# --- Backspace relief ---
+# Humans correct typos; subtract this per backspace pressed in the window.
+backspace_relief = 0.3
+
+
+[challenge]
+# Seconds you have to click "I am not a cat" before the workstation locks.
+timeout_seconds = 5
+
+# Suppress all keystrokes while the dialog is up so the cat (or a stuck key)
+# cannot dismiss it.
+suppress_keys = true
+
+
+[behaviour]
+# Process names (with .exe) that disable detection while they are the
+# foreground window. Useful for games where chord-mashing looks paw-like.
+# Example: ignore_processes = ["wow.exe", "csgo.exe"]
+ignore_processes = []
+
+# After a passed (or failed) challenge, ignore detection for this many ms so
+# a trailing paw burst doesn't immediately re-trigger.
+cooldown_ms = 3000
